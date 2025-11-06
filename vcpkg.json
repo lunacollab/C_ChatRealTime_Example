@@ -1,0 +1,9 @@
+{
+  "dependencies": [
+    "libwebsockets",
+    "openssl",
+    "jansson",
+    "sqlite3"
+  ]
+}
+

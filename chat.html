@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Chat</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-sidebar">
+            <div class="sidebar-header">
+                <h2>Chat</h2>
+                <div class="user-info">
+                    <span id="current-username"></span>
+                    <button onclick="handleLogout()" class="logout-btn">Logout</button>
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="room-section">
+                    <h3>Rooms</h3>
+                    <button class="room-btn active" onclick="switchRoom('general')" data-room="general">
+                        🌐 General Room
+                    </button>
+                </div>
+                
+                <div class="users-section">
+                    <h3>Users</h3>
+                    <div id="users-list"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-main">
+            <div class="chat-header">
+                <h3 id="chat-title">General Room</h3>
+            </div>
+            
+            <div class="chat-messages" id="chat-messages"></div>
+            
+            <div class="chat-input-container">
+                <input type="text" id="message-input" placeholder="Type a message..." 
+                       onkeypress="if(event.key === 'Enter') sendMessage()">
+                <button onclick="sendMessage()" class="send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var userId = urlParams.get('user_id');
+            var username = urlParams.get('username');
+            
+            if (userId && username) {
+                currentUser = {
+                    id: parseInt(userId),
+                    username: decodeURIComponent(username)
+                };
+                document.getElementById('current-username').textContent = currentUser.username;
+                
+                var restoreSession = function() {
+                    if (ws && ws.readyState === WebSocket.OPEN && currentUser) {
+                        var restoreData = {
+                            type: 'restore_session',
+                            user_id: currentUser.id,
+                            username: currentUser.username
+                        };
+                        console.log('Restoring session:', restoreData);
+                        ws.send(JSON.stringify(restoreData));
+                    }
+                };
+                
+                var originalInit = initWebSocket;
+                initWebSocket = function() {
+                    originalInit();
+                    if (ws) {
+                        var originalOnOpen = ws.onopen;
+                        ws.onopen = function() {
+                            if (originalOnOpen) originalOnOpen();
+                            setTimeout(restoreSession, 100);
+                        };
+                    }
+                };
+                
+                initWebSocket();
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>
+
